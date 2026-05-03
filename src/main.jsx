@@ -4,6 +4,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import './index.css'
 import App from './App.jsx'
 import OnBoarding from './pages/OnBoarding.jsx'
+import AnalysisGemini from './pages/AiDetection/AnalysisGemini.jsx'
 
 const router = createBrowserRouter([
   {
@@ -13,6 +14,10 @@ const router = createBrowserRouter([
       {
         path: "/",
         element: <OnBoarding />
+      },
+      {
+        path: "analysis",
+        element: <AnalysisGemini />
       },
     ]
   },
