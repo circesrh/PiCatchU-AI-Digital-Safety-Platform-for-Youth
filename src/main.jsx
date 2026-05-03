@@ -5,6 +5,7 @@ import './index.css'
 import App from './App.jsx'
 import OnBoarding from './pages/OnBoarding.jsx'
 import CallSimulationPage from './pages/CallSimulation/index.jsx'
+import ChatSimulation from './pages/ChatSimulation/ChatSimulation.jsx'
 
 const router = createBrowserRouter([
   {
@@ -18,6 +19,10 @@ const router = createBrowserRouter([
       {
         path: "/call-simulation",
         element: <CallSimulationPage />
+      },
+      {
+        path: "/chat-simulation",
+        element: <ChatSimulation />
       },
     ]
   },
