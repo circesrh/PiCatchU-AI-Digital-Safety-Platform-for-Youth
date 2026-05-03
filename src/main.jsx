@@ -4,7 +4,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import './index.css'
 import App from './App.jsx'
 import OnBoarding from './pages/OnBoarding.jsx'
-import CallSimulationPage from './pages/CallSimulation/index.jsx'
+import Homepage from './pages/Homepage/Homepage.jsx'
 
 const router = createBrowserRouter([
   {
@@ -14,6 +14,10 @@ const router = createBrowserRouter([
       {
         path: "/",
         element: <OnBoarding />
+      }, 
+      {
+        path: "/homepage",
+        element: <Homepage />
       },
       {
         path: "/call-simulation",
