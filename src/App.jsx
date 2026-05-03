@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import './App.css'
+import PrimaryButton from './components/ui/PrimaryButton'
+import { Outlet } from 'react-router-dom'
 
 function App() {
 
   return (
     <>
-      <h1 className="text-3xl font-bold underline">
-        MENANG!
-      </h1>
+      <Outlet />
     </>
   )
 }

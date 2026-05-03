@@ -1,2 +1,16 @@
-/* src/index.css */
+@import url("https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap");
+
 @import "tailwindcss";
+
+@theme {
+  --color-sonetra-primary: #7a62f0;
+  --color-sonetra-primary-hover: #8a73f5;
+  --color-sonetra-accent: #efebff;
+  --font-inter: Inter, "sans-serif";
+}
+
+:root {
+  @apply font-inter;
+  width: 100vw;
+  min-width: 100vw;
+}
