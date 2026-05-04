@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import pufferfishVideo from "../../assets/Happy.webm";
+import pufferfishVideo from "../../assets/happy.webm";
 import { useNavigate } from "react-router-dom";
 
 
