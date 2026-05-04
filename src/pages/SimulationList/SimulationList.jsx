@@ -106,8 +106,8 @@ const SimulationList = () => {
                                     </span>
                                     <span
                                         className={`rounded-full border px-3 py-1 text-xs font-semibold ${sim.mode === "Chat"
-                                                ? "border-[#d9d895] bg-[#fbf7c9] text-[#8b8b2e]"
-                                                : "border-[#a7c7e9] bg-[#dfeeff] text-[#2f6aa5]"
+                                            ? "border-[#d9d895] bg-[#fbf7c9] text-[#8b8b2e]"
+                                            : "border-[#a7c7e9] bg-[#dfeeff] text-[#2f6aa5]"
                                             }`}
                                     >
                                         {sim.mode}
