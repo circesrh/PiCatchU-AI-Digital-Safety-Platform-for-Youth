@@ -9,6 +9,7 @@ import SimulationList from './pages/SimulationList/SimulationList.jsx'
 import ChatSimulationRoom from './pages/SimulationList/ChatSimulationRoom.jsx'
 import CallSimulationRoom from './pages/SimulationList/CallSimulationRoom.jsx'
 import NewSimulation from './pages/ContributeSimulation/NewSimulation.jsx'
+import ChatSimulation from './pages/ChatSimulation/ChatSimulation.jsx'
 
 const router = createBrowserRouter([
   {
@@ -39,6 +40,10 @@ const router = createBrowserRouter([
         path: "/contribute",
         element: <NewSimulation />
       },
+      {
+        path: "/chat-simulation",
+        element: <ChatSimulation />
+      }
     ]
   },
 ]);
