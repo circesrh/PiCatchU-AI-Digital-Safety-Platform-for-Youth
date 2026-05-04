@@ -1,4 +1,7 @@
 import { useState, useEffect, useRef } from "react";
+import pufferfishVideo from "../../assets/PipiChanHappy.webm";
+import { useNavigate } from "react-router-dom";
+
 
 const STORY = {
   r1: {
@@ -131,6 +134,7 @@ export default function ChatSimulation() {
   const [done, setDone] = useState(false);
   const [finalResult, setFinalResult] = useState(null);
   const bottomRef = useRef(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const saved = parseInt(localStorage.getItem("chatSimPoints") || "0");
@@ -193,6 +197,7 @@ export default function ChatSimulation() {
     setTotalPoints(0);
     setDone(false);
     setFinalResult(null);
+    navigate("/homepage");
     setCurrentRound("r1");
     const round = STORY["r1"];
     setMessages([
@@ -200,6 +205,109 @@ export default function ChatSimulation() {
       { type: "system", text: round.msg },
       { type: "options", options: round.options, roundKey: "r1" },
     ]);
+  }
+
+  if (done && finalResult === "SUCCESS") {
+    return (
+      <div className="relative min-h-screen w-full overflow-hidden bg-gradient-to-b from-[#bde9ff] via-[#a9ddff] to-[#c9efff] text-slate-900">
+        <div className="absolute inset-0">
+          <div className="absolute left-10 top-16 h-10 w-10 rounded-full border-2 border-white/40" />
+          <div className="absolute right-16 top-24 h-6 w-6 rounded-full border-2 border-white/40" />
+          <div className="absolute right-10 top-44 h-12 w-12 rounded-full bg-white/20" />
+          <div className="absolute left-6 top-52 h-7 w-7 rounded-full bg-white/20" />
+        </div>
+
+        <div className="pointer-events-none absolute bottom-0 left-0 right-0">
+          <svg viewBox="0 0 390 220" className="h-[220px] w-full" preserveAspectRatio="none">
+            <path
+              d="M0 140 C 70 110, 140 170, 210 150 C 280 130, 330 80, 390 90 L 390 220 L 0 220 Z"
+              fill="#7fc7f0"
+              opacity="0.35"
+            />
+            <path
+              d="M0 170 C 80 140, 170 210, 250 180 C 320 150, 350 120, 390 130 L 390 220 L 0 220 Z"
+              fill="#69bde9"
+              opacity="0.45"
+            />
+          </svg>
+        </div>
+
+        <div className="relative z-10 flex min-h-screen flex-col items-center justify-center px-6">
+          <div className="w-full max-w-[360px] rounded-[28px] bg-white px-6 py-8 text-center shadow-[0_20px_40px_rgba(60,110,150,0.25)]">
+            <h2 className="text-2xl font-bold text-[#1b2b6b]">CONGRATS!</h2>
+            <p className="mt-1 text-sm text-[#1b2b6b]">"You Beat the Scammer!"</p>
+            <div className="mt-6 flex items-center justify-center">
+              <video
+                className="h-full w-full object-cover"
+                src={pufferfishVideo}
+                autoPlay
+                loop
+                muted
+                playsInline
+              />
+            </div>
+            <div className="mt-6 text-xs uppercase text-slate-500">Total Points Earned</div>
+            <div className="mt-1 text-4xl font-semibold text-slate-700">{totalPoints}</div>
+
+            <button
+              type="button"
+              onClick={handleRestart}
+              className="mt-6 inline-flex items-center justify-center gap-2 rounded-full bg-[#2b2a8f] px-6 py-2 text-sm font-semibold text-white"
+            >
+              Feed PipiChan
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (done && finalResult === "FAIL") {
+    return (
+      <div className="relative min-h-screen w-full overflow-hidden bg-gradient-to-b from-[#bde9ff] via-[#a9ddff] to-[#c9efff] text-slate-900">
+        <div className="absolute inset-0">
+          <div className="absolute left-10 top-16 h-10 w-10 rounded-full border-2 border-white/40" />
+          <div className="absolute right-16 top-24 h-6 w-6 rounded-full border-2 border-white/40" />
+          <div className="absolute right-10 top-44 h-12 w-12 rounded-full bg-white/20" />
+          <div className="absolute left-6 top-52 h-7 w-7 rounded-full bg-white/20" />
+        </div>
+
+        <div className="pointer-events-none absolute bottom-0 left-0 right-0">
+          <svg viewBox="0 0 390 220" className="h-[220px] w-full" preserveAspectRatio="none">
+            <path
+              d="M0 140 C 70 110, 140 170, 210 150 C 280 130, 330 80, 390 90 L 390 220 L 0 220 Z"
+              fill="#7fc7f0"
+              opacity="0.35"
+            />
+            <path
+              d="M0 170 C 80 140, 170 210, 250 180 C 320 150, 350 120, 390 130 L 390 220 L 0 220 Z"
+              fill="#69bde9"
+              opacity="0.45"
+            />
+          </svg>
+        </div>
+
+        <div className="relative z-10 flex min-h-screen flex-col items-center justify-center px-6">
+          <div className="w-full max-w-[360px] rounded-[28px] bg-white px-6 py-8 text-center shadow-[0_20px_40px_rgba(60,110,150,0.25)]">
+            <h2 className="text-lg font-bold text-[#1b2b6b]">SCENARIO END</h2>
+            <p className="mt-1 text-sm text-[#1b2b6b]">"Practice a bit more to spot red flags."</p>
+            <div className="mt-6 flex items-center justify-center">
+              <div className="h-20 w-20 rounded-full bg-[#ffdd55]" />
+            </div>
+            <div className="mt-6 text-xs uppercase text-slate-500">Total Points Earned</div>
+            <div className="mt-1 text-4xl font-semibold text-slate-700">{totalPoints}</div>
+
+            <button
+              type="button"
+              onClick={handleRestart}
+              className="mt-6 inline-flex items-center justify-center gap-2 rounded-full bg-[#2b2a8f] px-6 py-2 text-sm font-semibold text-white"
+            >
+              Continue
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -254,8 +362,8 @@ export default function ChatSimulation() {
                             ${m.chosen === opt.label
                               ? "bg-[#5a8fc4] text-white opacity-100"
                               : m.chosen
-                              ? "bg-[#3a6d9e] text-white opacity-40 cursor-default"
-                              : "bg-[#3a6d9e] text-white active:bg-[#2d5f8a]"
+                                ? "bg-[#3a6d9e] text-white opacity-40 cursor-default"
+                                : "bg-[#3a6d9e] text-white active:bg-[#2d5f8a]"
                             }`}
                         >
                           {opt.label}
@@ -301,7 +409,7 @@ export default function ChatSimulation() {
                     >
                       Play Again
                     </button>
-                    
+
                   </div>
                 </div>
               );
