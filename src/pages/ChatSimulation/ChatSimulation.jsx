@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import pufferfishVideo from "../../assets/PipiChanHappy.webm";
+import pufferfishVideo from "../../assets/Happy.webm";
 import { useNavigate } from "react-router-dom";
 
 
@@ -133,6 +133,7 @@ export default function ChatSimulation() {
   const [totalPoints, setTotalPoints] = useState(0);
   const [done, setDone] = useState(false);
   const [finalResult, setFinalResult] = useState(null);
+  const [awarded, setAwarded] = useState(false);
   const bottomRef = useRef(null);
   const navigate = useNavigate();
 
@@ -150,6 +151,14 @@ export default function ChatSimulation() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  const awardPiCatchUPoints = (simPoints) => {
+    if (awarded) return;
+    const stored = Number(localStorage.getItem("piCatchUPoints") || "0");
+    const base = Number.isNaN(stored) ? 0 : stored;
+    localStorage.setItem("piCatchUPoints", String(base + simPoints));
+    setAwarded(true);
+  };
 
   function handleChoice(option, roundKey) {
     const newTotal = totalPoints + option.points;
@@ -172,6 +181,7 @@ export default function ChatSimulation() {
     if (option.next === "end" || option.result) {
       setDone(true);
       setFinalResult(option.result || (newTotal >= 5 ? "SUCCESS" : "FAIL"));
+      awardPiCatchUPoints(newTotal);
       setMessages((prev) => [...prev, ...nextMsgs, { type: "end", total: newTotal, result: option.result }]);
     } else {
       const next = STORY[option.next];
@@ -183,6 +193,7 @@ export default function ChatSimulation() {
         const ep = newTotal + (next.endPoints || 0);
         setTotalPoints(ep);
         localStorage.setItem("chatSimPoints", ep);
+        awardPiCatchUPoints(ep);
         addMsgs.push({ type: "end", total: ep, result: next.result });
       } else {
         addMsgs.push({ type: "options", options: next.options, roundKey: option.next });
@@ -197,6 +208,7 @@ export default function ChatSimulation() {
     setTotalPoints(0);
     setDone(false);
     setFinalResult(null);
+    setAwarded(false);
     navigate("/homepage");
     setCurrentRound("r1");
     const round = STORY["r1"];

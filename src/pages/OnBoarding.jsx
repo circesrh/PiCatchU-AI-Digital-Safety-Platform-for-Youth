@@ -82,7 +82,7 @@ const OnBoarding = () => {
           </p>
 
           <NavLink
-            to="/simulation-list"
+            to="/homepage"
             className="absolute -right-2 bottom-6 flex h-20 w-20 items-center justify-center rounded-full bg-[#2f88b8] text-white shadow-[0_14px_24px_rgba(47,136,184,0.35)] transition-transform duration-200 ease-out hover:-translate-y-0.5"
             aria-label="Continue"
           >

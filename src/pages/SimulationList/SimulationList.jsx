@@ -32,7 +32,7 @@ const SimulationList = () => {
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <NavLink
-                            to="/"
+                            to="/homepage"
                             className="flex h-10 w-10 items-center justify-center rounded-full bg-white/25 text-white shadow-[0_6px_14px_rgba(40,120,170,0.25)] transition-transform duration-200 ease-out hover:-translate-y-0.5"
                             aria-label="Back"
                         >
