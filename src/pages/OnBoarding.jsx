@@ -56,7 +56,7 @@ const OnBoarding = () => {
         </div>
 
         <div className="mt-10 flex flex-1 items-center justify-center">
-          <div className="flex h-70 w-70 items-center justify-center overflow-hidden rounded-full bg-white/20 shadow-[0_20px_40px_rgba(60,120,160,0.25)] ring-8 ring-white/60">
+          <div className="flex h-70 w-70 items-center justify-center overflow-hidden rounded-full bg-white/20 shadow-[0_20px_40px_rgba(60,120,160,0.25)] ring-8 ring-white/60 transition-transform duration-200 ease-out hover:scale-[1.01]">
             <video
               className="h-full w-full object-cover"
               src={pufferfishVideo}
@@ -68,7 +68,7 @@ const OnBoarding = () => {
           </div>
         </div>
 
-        <div className="relative mt-6 rounded-4xl bg-white/70 px-7 py-8 shadow-[0_18px_40px_rgba(60,110,150,0.25)] backdrop-blur-sm">
+        <div className="fade-in-up relative mt-6 rounded-4xl bg-white/70 px-7 py-8 shadow-[0_18px_40px_rgba(60,110,150,0.25)] backdrop-blur-sm">
           <div className="absolute -right-12 -bottom-8 h-32 w-32 rounded-t-full border-[10px] border-white/70" />
           <h2 className="text-[1.6rem] font-extrabold leading-tight">
             Grow Your Awareness
@@ -82,8 +82,8 @@ const OnBoarding = () => {
           </p>
 
           <NavLink
-            to="/call-simulation"
-            className="absolute -right-2 bottom-6 flex h-20 w-20 items-center justify-center rounded-full bg-[#2f88b8] text-white shadow-[0_14px_24px_rgba(47,136,184,0.35)]"
+            to="/homepage"
+            className="absolute -right-2 bottom-6 flex h-20 w-20 items-center justify-center rounded-full bg-[#2f88b8] text-white shadow-[0_14px_24px_rgba(47,136,184,0.35)] transition-transform duration-200 ease-out hover:-translate-y-0.5"
             aria-label="Continue"
           >
             <FontAwesomeIcon icon={faArrowRight} className="text-2xl" />

@@ -1,0 +1,383 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { ImagePlus, Send, Loader2, X, ArrowLeft } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import oceanBg from "../../assets/ai_pipichan.png";
+
+// Animated circular score ring
+function ScoreRing({ score }) {
+  const radius = 40;
+  const circumference = 2 * Math.PI * radius;
+  const [offset, setOffset] = useState(circumference);
+
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      setOffset(circumference - (score / 100) * circumference);
+    }, 100);
+    return () => clearTimeout(timeout);
+  }, [score, circumference]);
+
+  const color =
+    score >= 70 ? '#ef4444' :
+    score >= 40 ? '#f97316' :
+    '#22c55e';
+
+  const label =
+    score >= 70 ? 'High Risk' :
+    score >= 40 ? 'Suspicious' :
+    'Looks Safe';
+
+  return (
+    <div className="flex flex-col items-center gap-1 py-2">
+      <svg width="100" height="100" viewBox="0 0 100 100">
+        {/* Background track */}
+        <circle
+          cx="50" cy="50" r={radius}
+          fill="none"
+          stroke="#e5e7eb"
+          strokeWidth="10"
+        />
+        {/* Animated score arc */}
+        <circle
+          cx="50" cy="50" r={radius}
+          fill="none"
+          stroke={color}
+          strokeWidth="10"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          transform="rotate(-90 50 50)"
+          style={{ transition: 'stroke-dashoffset 1s ease' }}
+        />
+        {/* Score number */}
+        <text
+          x="50" y="46"
+          textAnchor="middle"
+          dominantBaseline="middle"
+          fontSize="18"
+          fontWeight="bold"
+          fill={color}
+        >
+          {score}
+        </text>
+        {/* /100 */}
+        <text
+          x="50" y="62"
+          textAnchor="middle"
+          dominantBaseline="middle"
+          fontSize="9"
+          fill="#9ca3af"
+        >
+          /100
+        </text>
+      </svg>
+      <span className="text-xs font-semibold" style={{ color }}>{label}</span>
+    </div>
+  );
+}
+
+// Parse score from AI text
+function extractScore(text) {
+  const match = text.match(/suspicion score[:\s]+(\d+)/i);
+  return match ? parseInt(match[1]) : null;
+}
+
+// Remove the score line from text so it doesn't duplicate
+function removeScoreLine(text) {
+  return text.replace(/suspicion score[:\s]+\d+\/100\s*/i, '').trim();
+}
+
+function parseMarkdown(text) {
+  const lines = text.split('\n');
+  return lines.map((line) => {
+    line = line.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    line = line.replace(/\*(.+?)\*/g, '<em>$1</em>');
+    if (/^[\*\-]\s/.test(line)) {
+      line = '• ' + line.replace(/^[\*\-]\s/, '');
+    }
+    return line;
+  }).join('\n');
+}
+
+function MarkdownText({ text }) {
+  const parsed = parseMarkdown(text);
+  return (
+    <span
+      className="whitespace-pre-wrap leading-relaxed"
+      dangerouslySetInnerHTML={{ __html: parsed }}
+    />
+  );
+}
+
+// AI bubble: shows ring if score found, else plain text
+function AIBubble({ text }) {
+  const score = extractScore(text);
+  const bodyText = score !== null ? removeScoreLine(text) : text;
+
+  return (
+    <div className="max-w-[80%] bg-white/95 text-gray-800 text-sm px-4 py-3 rounded-2xl rounded-bl-sm shadow-md">
+      {score !== null && <ScoreRing score={score} />}
+      {bodyText ? (
+        <div className={score !== null ? 'border-t border-gray-100 pt-2 mt-1' : ''}>
+          <MarkdownText text={bodyText} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function PipiChanPage() {
+  const navigate = useNavigate();
+  const [message, setMessage] = useState('');
+  const [image, setImage] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [chats, setChats] = useState([]);
+  const bottomRef = useRef(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [chats, loading]);
+
+  const handleImage = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImage(file);
+    setPreview(URL.createObjectURL(file));
+  };
+
+  const clearImage = () => {
+    setImage(null);
+    setPreview(null);
+  };
+
+  const analyzeWithGemini = async () => {
+    if (!message && !image) return;
+
+    const userText = message;
+    const userPreview = preview;
+    const userImageFile = image;
+
+    setChats(prev => [...prev, { role: 'user', text: userText, image: userPreview }]);
+    setMessage('');
+    setImage(null);
+    setPreview(null);
+    setLoading(true);
+
+    try {
+      const apiKey = 'AIzaSyDfAjn9kGe3ii0aTnYPeLdvULJXPnpP7pQ';
+
+      const prompt = `You are PipiChan, an anti-phishing AI assistant. Analyze the following input carefully.
+
+If the content is NOT related to phishing, scams, suspicious links, or cybersecurity threats (e.g. it's a food photo, a random meme, unrelated text), respond with a short friendly message like:
+"⚠️ This doesn't look like phishing-related content. I only analyze suspicious links, messages, or scam screenshots. (Looks like [describe what you see]!)"
+
+If it IS potentially phishing-related, analyze and respond in PLAIN TEXT only. Do NOT use any markdown, asterisks, or bold markers at all.
+
+Format your response EXACTLY like this (keep the Suspicion Score line first):
+Suspicion Score: X/100
+
+Why it looks suspicious:
+- reason 1
+- reason 2
+
+Safe advice:
+- advice 1
+- advice 2
+
+User text input: ${userText || "No text provided"}`;
+
+      const parts = [];
+
+      if (userImageFile) {
+        const base64 = await toBase64(userImageFile);
+        parts.push({
+          inline_data: {
+            mime_type: userImageFile.type,
+            data: base64.split(',')[1]
+          }
+        });
+      }
+
+      parts.push({ text: prompt });
+
+      const requestBody = {
+        contents: [{ role: "user", parts }],
+        generationConfig: {
+          temperature: 0.4,
+          maxOutputTokens: 1024,
+        }
+      };
+
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(requestBody)
+        }
+      );
+
+      if (!res.ok) {
+        const errData = await res.json();
+        console.error('Gemini API error:', errData);
+        setChats(prev => [...prev, {
+          role: 'ai',
+          text: `❌ API Error ${res.status}: ${errData?.error?.message || 'Unknown error'}`
+        }]);
+        setLoading(false);
+        return;
+      }
+
+      const data = await res.json();
+      console.log('Gemini response:', JSON.stringify(data, null, 2));
+
+      const candidates = data?.candidates;
+      if (!candidates || candidates.length === 0) {
+        setChats(prev => [...prev, { role: 'ai', text: '⚠️ No response from Gemini. Please try again.' }]);
+        setLoading(false);
+        return;
+      }
+
+      const contentParts = candidates[0]?.content?.parts;
+      if (!contentParts || contentParts.length === 0) {
+        const finishReason = candidates[0]?.finishReason;
+        setChats(prev => [...prev, {
+          role: 'ai',
+          text: `⚠️ Gemini returned no content. Finish reason: ${finishReason || 'unknown'}`
+        }]);
+        setLoading(false);
+        return;
+      }
+
+      const text = contentParts.filter(p => p.text).map(p => p.text).join('');
+      setChats(prev => [...prev, { role: 'ai', text: text || '⚠️ Empty response from Gemini.' }]);
+
+    } catch (err) {
+      console.error('Fetch error:', err);
+      setChats(prev => [...prev, { role: 'ai', text: `❌ Error: ${err.message}` }]);
+    }
+
+    setLoading(false);
+  };
+
+  const toBase64 = (file) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+    });
+
+  return (
+    <div
+      className="fixed inset-0 bg-cover bg-center bg-no-repeat flex flex-col"
+      style={{ backgroundImage: `url(${oceanBg})` }}
+    >
+      {/* Back button */}
+      <button
+        onClick={() => navigate(-1)}
+        className="absolute top-4 left-4 z-10 bg-white/80 backdrop-blur-sm text-sky-500 rounded-full p-2 shadow-md active:scale-95 transition"
+      >
+        <ArrowLeft size={20} />
+      </button>
+
+      {/* Chat messages scroll area */}
+      <div className="flex-1 overflow-y-auto px-4 pt-16 pb-2 flex flex-col gap-3">
+        {chats.map((chat, idx) => (
+          <div
+            key={idx}
+            className={`flex ${chat.role === 'user' ? 'justify-end' : 'justify-start'}`}
+          >
+            {chat.role === 'user' ? (
+              <div className="max-w-[75%] flex flex-col items-end gap-1">
+                {chat.image && (
+                  <img
+                    src={chat.image}
+                    alt="uploaded"
+                    className="w-44 h-44 object-cover rounded-2xl rounded-br-sm border-2 border-white shadow-md"
+                  />
+                )}
+                {chat.text ? (
+                  <div className="bg-sky-500 text-white text-sm px-4 py-2 rounded-2xl rounded-br-sm shadow-md">
+                    {chat.text}
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <AIBubble text={chat.text} />
+            )}
+          </div>
+        ))}
+
+        {loading && (
+          <div className="flex justify-start">
+            <div className="bg-white/90 px-4 py-3 rounded-2xl rounded-bl-sm shadow-md flex items-center gap-2">
+              <Loader2 className="animate-spin text-sky-500" size={16} />
+              <span className="text-sm text-gray-500">PipiChan is analyzing...</span>
+            </div>
+          </div>
+        )}
+
+        <div ref={bottomRef} />
+      </div>
+
+      {/* Input area pinned to bottom */}
+      <div
+        className="px-4 pt-2"
+        style={{ paddingBottom: 'calc(16px + env(safe-area-inset-bottom))' }}
+      >
+        {preview && (
+          <div className="flex justify-end mb-2">
+            <div className="relative w-16 h-16">
+              <img
+                src={preview}
+                alt="preview"
+                className="w-16 h-16 object-cover rounded-xl border-2 border-white shadow"
+              />
+              <button
+                onClick={clearImage}
+                className="absolute -top-1.5 -right-1.5 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center shadow"
+              >
+                <X size={10} />
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="bg-white rounded-full px-3 py-2 flex items-center gap-2 shadow-xl">
+          <input
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && analyzeWithGemini()}
+            placeholder="Scan with PipiChan..."
+            className="flex-1 outline-none px-2 text-sm"
+          />
+
+          <label className="cursor-pointer text-gray-400 hover:text-sky-500 transition">
+            <ImagePlus size={20} />
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleImage}
+            />
+          </label>
+
+          <button
+            onClick={analyzeWithGemini}
+            disabled={loading || (!message && !image)}
+            className="bg-sky-500 text-white p-3 rounded-full disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 transition"
+          >
+            {loading ? (
+              <Loader2 className="animate-spin" size={18} />
+            ) : (
+              <Send size={18} />
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default PipiChanPage;

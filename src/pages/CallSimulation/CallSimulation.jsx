@@ -1,12 +1,21 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faChevronRight, faVolumeHigh } from "@fortawesome/free-solid-svg-icons";
-import voice1 from "../../assets/call-voice-1.mp3";
-import voice2 from "../../assets/call-voice-2.mp3";
-import voice3 from "../../assets/call-voice-3.mp3";
-import voice4 from "../../assets/call-voice-4.mp3";
-import voice5 from "../../assets/call-voice-5.mp3";
-import voice6 from "../../assets/call-voice-6.mp3";
+import voice1 from "../../assets/call-voice-1.m4a";
+import voice2 from "../../assets/call-voice-2.m4a";
+import voice3 from "../../assets/call-voice-3.m4a";
+import voice4 from "../../assets/call-voice-4.m4a";
+import voice5 from "../../assets/call-voice-5.m4a";
+import voice6 from "../../assets/call-voice-6.m4a";
+import voice7 from "../../assets/call-voice-7.m4a";
+import voice8 from "../../assets/call-voice-8.m4a";
+import voice9 from "../../assets/call-voice-9.m4a";
+import voice10 from "../../assets/call-voice-10.m4a";
+import voice11 from "../../assets/call-voice-11.m4a";
+import voice12 from "../../assets/call-voice-12.m4a";
+import voice13 from "../../assets/call-voice-13.m4a";
+import voice14 from "../../assets/call-voice-14.m4a";
+import voice15 from "../../assets/call-voice-15.m4a";
 import pufferfishVideo from "../../assets/PipiChanOnboarding.webm";
 
 
@@ -62,7 +71,7 @@ const STORY_MESSAGES = {
             id: "resp-choice-1",
             text:
                 '"We partner with local sponsors, so you don\'t need to enter. You were randomly selected. Let\'s just verify your details so we can release the funds."',
-            audio: voice4,
+            audio: voice7,
         },
     ],
     responseChoice2: [
@@ -70,7 +79,7 @@ const STORY_MESSAGES = {
             id: "resp-choice-2",
             text:
                 '"Great! This is quick. I just need your full name, date of birth, and the bank you use so we can confirm the deposit."',
-            audio: voice4,
+            audio: voice8,
         },
     ],
     responseChoice3: [
@@ -78,14 +87,14 @@ const STORY_MESSAGES = {
             id: "resp-choice-3",
             text:
                 '"We\'re very busy today, so I can\'t give out numbers. If you want the prize, we need to verify you now."',
-            audio: voice5,
+            audio: voice9,
         },
     ],
     responseFollow1: [
         {
             id: "resp-follow-1",
             text: '"Wait! If you hang up, your prize will go to the next person."',
-            audio: voice5,
+            audio: voice10,
         },
     ],
     responseFollow2: [
@@ -93,7 +102,7 @@ const STORY_MESSAGES = {
             id: "resp-follow-2",
             text:
                 '"There\'s no time to think. If you\'re unsure, I\'ll give this prize to the next person right now."',
-            audio: voice5,
+            audio: voice11,
         },
     ],
     responseFollow3: [
@@ -101,14 +110,14 @@ const STORY_MESSAGES = {
             id: "resp-follow-3",
             text:
                 '"Perfect. I just need a small processing fee to release the funds. Can you provide your card details?"',
-            audio: voice6,
+            audio: voice12,
         },
     ],
     responseFollow4: [
         {
             id: "resp-follow-4",
             text: '"If you hang up, you\'ll lose your prize."',
-            audio: voice6,
+            audio: voice13,
         },
     ],
     responseFollow5: [
@@ -116,7 +125,7 @@ const STORY_MESSAGES = {
             id: "resp-follow-5",
             text:
                 '"Great. Please read your card number, expiration date, and CVV so I can process the fee."',
-            audio: voice6,
+            audio: voice14,
         },
     ],
     responseFollow6: [
@@ -124,7 +133,7 @@ const STORY_MESSAGES = {
             id: "resp-follow-6",
             text:
                 '"Yes, we can do it quickly. Just confirm your card details and we\'ll finalize the transfer."',
-            audio: voice6,
+            audio: voice15,
         },
     ],
 };
@@ -145,10 +154,14 @@ const CallSimulation = ({
     const [lastDelta, setLastDelta] = useState(null);
     const [sessionPoints, setSessionPoints] = useState(0);
     const [audioEnabled, setAudioEnabled] = useState(false);
+    const [isPlaying, setIsPlaying] = useState(false);
     const audioRef = useRef(null);
     const pendingAudioRef = useRef(null);
     const audioEnabledRef = useRef(false);
+    const audioEnableResolverRef = useRef(null);
     const timeoutsRef = useRef([]);
+    const sequenceRef = useRef(0);
+    const skipResolverRef = useRef(null);
 
     const firstChoices = useMemo(() => choices, [choices]);
     const secondChoices = useMemo(
@@ -213,36 +226,108 @@ const CallSimulation = ({
         audioEl.play().catch(() => { });
     };
 
-    const playAudioSequence = (sources) => {
-        if (!audioRef.current || !audioEnabledRef.current) {
+    const waitForAudioEnabled = () =>
+        new Promise((resolve) => {
+            if (audioEnabledRef.current) {
+                resolve();
+                return;
+            }
+            audioEnableResolverRef.current = resolve;
+        });
+
+    const stopAudio = () => {
+        if (!audioRef.current) {
+            return;
+        }
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+        setIsPlaying(false);
+    };
+
+    const waitForAudioEndOrSkip = () =>
+        new Promise((resolve) => {
+            if (!audioRef.current) {
+                resolve();
+                return;
+            }
+
+            const audioEl = audioRef.current;
+            const handleEnded = () => {
+                audioEl.removeEventListener("ended", handleEnded);
+                skipResolverRef.current = null;
+                setIsPlaying(false);
+                resolve();
+            };
+
+            skipResolverRef.current = () => {
+                audioEl.removeEventListener("ended", handleEnded);
+                skipResolverRef.current = null;
+                setIsPlaying(false);
+                resolve();
+            };
+
+            audioEl.addEventListener("ended", handleEnded);
+        });
+
+    const playAndWait = async (src, token) => {
+        if (!audioEnabledRef.current || !src) {
+            await waitForAudioEnabled();
+        }
+
+        if (!audioRef.current) {
             return;
         }
 
-        sources.forEach((src, index) => {
-            const timeout = setTimeout(() => {
-                playAudio(src);
-            }, index * 1400);
-            timeoutsRef.current.push(timeout);
-        });
+        if (token !== sequenceRef.current) {
+            return;
+        }
+
+        const audioEl = audioRef.current;
+        audioEl.src = src;
+        audioEl.load();
+        audioEl.currentTime = 0;
+        setIsPlaying(true);
+        await audioEl.play().catch(() => { });
+
+        if (token !== sequenceRef.current) {
+            return;
+        }
+
+        await waitForAudioEndOrSkip();
     };
 
-    const queueMessages = (messages, startDelay = 300, showChoicesAfter = true) => {
-        messages.forEach((message, index) => {
-            const timeout = setTimeout(() => {
-                setDisplayed((prev) => [...prev, { ...message, type: "scammer" }]);
-                playAudio(message.audio);
-                if (index === messages.length - 1) {
-                    setShowChoices(showChoicesAfter);
-                }
-            }, startDelay + index * 900);
-            timeoutsRef.current.push(timeout);
-        });
+    const queueMessages = async (messages, startDelay = 300, showChoicesAfter = true) => {
+        const token = sequenceRef.current;
+
+        for (let index = 0; index < messages.length; index += 1) {
+            const message = messages[index];
+            await new Promise((resolve) => {
+                const timeout = setTimeout(() => {
+                    setDisplayed((prev) => [...prev, { ...message, type: "scammer" }]);
+                    resolve();
+                }, startDelay + index * 400);
+                timeoutsRef.current.push(timeout);
+            });
+
+            if (token !== sequenceRef.current) {
+                return;
+            }
+
+            if (message.audio) {
+                await playAndWait(message.audio, token);
+            }
+
+            if (index === messages.length - 1) {
+                setShowChoices(showChoicesAfter);
+            }
+        }
     };
 
     useEffect(() => {
         clearTimers();
         setDisplayed([]);
         setShowChoices(false);
+        sequenceRef.current += 1;
         queueMessages(STORY_MESSAGES.intro);
 
         return () => {
@@ -268,6 +353,8 @@ const CallSimulation = ({
     };
 
     const handleUserChoice = (choice) => {
+        sequenceRef.current += 1;
+        stopAudio();
         onChoice(choice);
         const delta = choice.isCorrect ? 10 : -5;
         onScore(delta);
@@ -432,10 +519,9 @@ const CallSimulation = ({
         const pendingSrc = pendingAudioRef.current;
         pendingAudioRef.current = null;
 
-        if (stage === 0 && displayed.length > 0) {
-            const introSources = STORY_MESSAGES.intro.map((msg) => msg.audio).filter(Boolean);
-            playAudioSequence(introSources);
-            return;
+        if (audioEnableResolverRef.current) {
+            audioEnableResolverRef.current();
+            audioEnableResolverRef.current = null;
         }
 
         if (pendingSrc) {
@@ -467,6 +553,20 @@ const CallSimulation = ({
 
                 <div className="flex items-center gap-2 text-white/70">
                     <FontAwesomeIcon icon={faVolumeHigh} />
+                    {isPlaying && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                if (skipResolverRef.current) {
+                                    stopAudio();
+                                    skipResolverRef.current();
+                                }
+                            }}
+                            className="ml-2 rounded-full border border-white/30 px-3 py-1 text-[0.65rem] uppercase tracking-wide text-white/90"
+                        >
+                            Skip
+                        </button>
+                    )}
                 </div>
 
                 {showChoices && stage === 0 && (
