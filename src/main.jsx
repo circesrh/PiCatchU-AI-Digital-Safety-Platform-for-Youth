@@ -11,6 +11,7 @@ import CallSimulationRoom from './pages/SimulationList/CallSimulationRoom.jsx'
 import NewSimulation from './pages/ContributeSimulation/NewSimulation.jsx'
 import ChatSimulation from './pages/ChatSimulation/ChatSimulation.jsx'
 import AnalysisGemini from './pages/AiDetection/AnalysisGemini.jsx'
+import Homepage from './pages/Homepage/Homepage.jsx'
 
 const router = createBrowserRouter([
   {
@@ -20,6 +21,10 @@ const router = createBrowserRouter([
       {
         path: "/",
         element: <OnBoarding />
+      }, 
+      {
+        path: "/homepage",
+        element: <Homepage />
       },
       {
         path: "/call-simulation",
