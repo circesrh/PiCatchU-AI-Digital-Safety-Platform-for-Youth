@@ -164,7 +164,7 @@ function PipiChanPage() {
     setLoading(true);
 
     try {
-      const apiKey = 'AIzaSyDfAjn9kGe3ii0aTnYPeLdvULJXPnpP7pQ';
+      const apiKey = 'AIzaSyCmGtdUETT-bFF2rSLIGGhaSaeX5-YZow4';
 
       const prompt = `You are PipiChan, an anti-phishing AI assistant. Analyze the following input carefully.
 
