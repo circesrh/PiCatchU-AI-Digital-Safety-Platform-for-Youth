@@ -131,8 +131,10 @@ function PipiChanPage() {
   const [image, setImage] = useState(null);
   const [preview, setPreview] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [longWait, setLongWait] = useState(false);
   const [chats, setChats] = useState([]);
   const bottomRef = useRef(null);
+  const waitTimerRef = useRef(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -162,9 +164,22 @@ function PipiChanPage() {
     setImage(null);
     setPreview(null);
     setLoading(true);
+    setLongWait(false);
+    if (waitTimerRef.current) {
+      clearTimeout(waitTimerRef.current);
+    }
+    waitTimerRef.current = setTimeout(() => {
+      setLongWait(true);
+    }, 5000);
 
     try {
       const apiKey = 'AIzaSyCmGtdUETT-bFF2rSLIGGhaSaeX5-YZow4';
+      const models = [
+        'gemini-3.1-flash-lite-preview',
+        'gemini-3-flash-preview',
+        'gemini-2.5-flash-lite',
+        'gemini-2.5-flash'
+      ];
 
       const prompt = `You are PipiChan, an anti-phishing AI assistant. Analyze the following input carefully.
 
@@ -207,57 +222,82 @@ User text input: ${userText || "No text provided"}`;
           maxOutputTokens: 1024,
         }
       };
+      let data = null;
+      let lastError = null;
 
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(requestBody)
+      for (const model of models) {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(requestBody)
+          }
+        );
+
+        if (res.ok) {
+          data = await res.json();
+          console.log('Gemini response:', JSON.stringify(data, null, 2));
+          break;
         }
-      );
 
-      if (!res.ok) {
-        const errData = await res.json();
-        console.error('Gemini API error:', errData);
+        let errData = null;
+        try {
+          errData = await res.json();
+        } catch (parseError) {
+          errData = null;
+        }
+
+        const errMessage = errData?.error?.message || '';
+        const overloaded = res.status === 503 && /overloaded/i.test(errMessage);
+
+        console.error('Gemini API error:', { model, status: res.status, message: errMessage || 'Unknown error' });
+
+        if (!overloaded) {
+          lastError = { status: res.status, message: errMessage || 'Unknown error' };
+          break;
+        }
+
+        lastError = { status: res.status, message: errMessage || 'Model overloaded' };
+      }
+
+      if (!data) {
+        console.error('Gemini fallback failed:', lastError);
         setChats(prev => [...prev, {
           role: 'ai',
-          text: `❌ API Error ${res.status}: ${errData?.error?.message || 'Unknown error'}`
+          text: 'Please try again in a bit. PipiChan could not analyze this right now.'
         }]);
-        setLoading(false);
         return;
       }
 
-      const data = await res.json();
-      console.log('Gemini response:', JSON.stringify(data, null, 2));
-
       const candidates = data?.candidates;
       if (!candidates || candidates.length === 0) {
-        setChats(prev => [...prev, { role: 'ai', text: '⚠️ No response from Gemini. Please try again.' }]);
-        setLoading(false);
+        setChats(prev => [...prev, { role: 'ai', text: 'Please try again in a bit. PipiChan could not analyze this right now.' }]);
         return;
       }
 
       const contentParts = candidates[0]?.content?.parts;
       if (!contentParts || contentParts.length === 0) {
-        const finishReason = candidates[0]?.finishReason;
         setChats(prev => [...prev, {
           role: 'ai',
-          text: `⚠️ Gemini returned no content. Finish reason: ${finishReason || 'unknown'}`
+          text: 'Please try again in a bit. PipiChan could not analyze this right now.'
         }]);
-        setLoading(false);
         return;
       }
 
       const text = contentParts.filter(p => p.text).map(p => p.text).join('');
-      setChats(prev => [...prev, { role: 'ai', text: text || '⚠️ Empty response from Gemini.' }]);
+      setChats(prev => [...prev, { role: 'ai', text: text || 'Please try again in a bit. PipiChan could not analyze this right now.' }]);
 
     } catch (err) {
       console.error('Fetch error:', err);
-      setChats(prev => [...prev, { role: 'ai', text: `❌ Error: ${err.message}` }]);
+      setChats(prev => [...prev, { role: 'ai', text: 'Please try again in a bit. PipiChan could not analyze this right now.' }]);
+    } finally {
+      setLoading(false);
+      if (waitTimerRef.current) {
+        clearTimeout(waitTimerRef.current);
+      }
+      setLongWait(false);
     }
-
-    setLoading(false);
   };
 
   const toBase64 = (file) =>
@@ -313,7 +353,9 @@ User text input: ${userText || "No text provided"}`;
           <div className="flex justify-start">
             <div className="bg-white/90 px-4 py-3 rounded-2xl rounded-bl-sm shadow-md flex items-center gap-2">
               <Loader2 className="animate-spin text-sky-500" size={16} />
-              <span className="text-sm text-gray-500">PipiChan is analyzing...</span>
+              <span className="text-sm text-gray-500">
+                {longWait ? 'This is taking a bit longer. Please wait while PipiChan analyzes...' : 'PipiChan is analyzing...'}
+              </span>
             </div>
           </div>
         )}
