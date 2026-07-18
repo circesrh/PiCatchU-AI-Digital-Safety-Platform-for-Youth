@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { ImagePlus, Send, Loader2, X, ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import oceanBg from "../../assets/ai_pipichan.png";
+import oceanBg from "../../assets/background.png";
+import messageTitle from "../../assets/Message_Title.png";
 
 // Animated circular score ring
 function ScoreRing({ score }) {
@@ -18,13 +19,13 @@ function ScoreRing({ score }) {
 
   const color =
     score >= 70 ? '#ef4444' :
-    score >= 40 ? '#f97316' :
-    '#22c55e';
+      score >= 40 ? '#f97316' :
+        '#22c55e';
 
   const label =
     score >= 70 ? 'High Risk' :
-    score >= 40 ? 'Suspicious' :
-    'Looks Safe';
+      score >= 40 ? 'Suspicious' :
+        'Looks Safe';
 
   return (
     <div className="flex flex-col items-center gap-1 py-2">
@@ -135,6 +136,7 @@ function PipiChanPage() {
   const [chats, setChats] = useState([]);
   const bottomRef = useRef(null);
   const waitTimerRef = useRef(null);
+  const [titleShow, setTitleShow] = useState("block");
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -153,6 +155,7 @@ function PipiChanPage() {
   };
 
   const analyzeWithGemini = async () => {
+    setTitleShow("hidden");
     if (!message && !image) return;
 
     const userText = message;
@@ -321,8 +324,17 @@ User text input: ${userText || "No text provided"}`;
         <ArrowLeft size={20} />
       </button>
 
+      {/* Top centered title image */}
+      <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
+        <img
+          src={messageTitle}
+          alt="Message Title"
+          className={`mt-2 h-40 w-auto object-contain ${titleShow}`}
+        />
+      </div>
+
       {/* Chat messages scroll area */}
-      <div className="flex-1 overflow-y-auto px-4 pt-16 pb-2 flex flex-col gap-3">
+      <div className="flex-1 overflow-y-auto px-4 pt-28 pb-2 flex flex-col gap-3">
         {chats.map((chat, idx) => (
           <div
             key={idx}

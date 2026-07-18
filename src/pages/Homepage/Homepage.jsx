@@ -11,7 +11,7 @@ import fishVideo from '../../assets/happy.webm';
 import feedVideo from '../../assets/PipiChanEating.webm';
 import grownFishVideo from '../../assets/PipiChanGrown.webm';
 import grownFishImage from '../../assets/PipiChanGrown.png';
-import bgImage from '../../assets/background.png'
+import bgImage from '../../assets/background2.png'
 import gamesIcon from '../../assets/games.png'
 import feedIcon from '../../assets/feed.png'
 import scamIcon from '../../assets/scam.png'
@@ -407,7 +407,7 @@ const Homepage = () => {
               <div className="w-[62px] h-[62px] rounded-[20px] bg-white flex items-center justify-center shadow-md transition-transform duration-150 group-hover:-translate-y-1 group-active:scale-90">
                 <img src={gamesIcon} className="w-8 h-8 object-contain" />
               </div>
-              <span className="text-[11px] font-bold text-[#5a8aaa]">Games</span>
+              <span className="text-[1px] font-bold text-[#5a8aaa]">Games</span>
             </div>
 
             {/* Feed */}
