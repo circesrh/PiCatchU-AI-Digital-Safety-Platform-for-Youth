@@ -173,7 +173,7 @@ function PipiChanPage() {
     }, 5000);
 
     try {
-      const apiKey = 'AIzaSyCmGtdUETT-bFF2rSLIGGhaSaeX5-YZow4';
+      const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
       const models = [
         'gemini-3.1-flash-lite-preview',
         'gemini-3-flash-preview',
