@@ -1,5 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom';
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import {
+    faChevronRight,
+    faChevronLeft
+} from "@fortawesome/free-solid-svg-icons";
 
 import pufferfish from '../../assets/pufferfish.png';
 import fishVideo from '../../assets/happy.webm';
@@ -14,6 +19,7 @@ import Apple from '../../assets/apple.png'
 import Milk from '../../assets/milk.png'
 import Soup from '../../assets/soup.png'
 import eatingSound from '../../assets/EatingSound.mp3'
+import arrowLeft from '../../assets/arrowLeft.png'
 
 const Homepage = () => {
   const navigate = useNavigate();
@@ -426,26 +432,22 @@ const Homepage = () => {
 
           {/* Feed menu */}
           {showFeedMenu && (
-            <div className="absolute inset-0 z-20 flex items-end justify-center pb-6">
+            <div className="absolute inset-0 z-20 flex items-end justify-center pb-6z">
               <button
                 className="absolute inset-0 bg-black/10"
                 onClick={() => setShowFeedMenu(false)}
                 aria-label="Close feed menu"
               />
               <div
-                className="relative w-[88%] max-w-[360px] rounded-[30px] bg-white/95 shadow-xl px-5 pt-5 pb-6 animate-menu-rise"
+                className="relative w-[100%] max-w-[px] rounded-t-[40px] bg-white shadow-xl px-5 pt-15 pb-8 animate-menu-rise"
                 style={{ boxShadow: '0 20px 40px rgba(0,0,0,0.18)' }}
               >
                 <div className="absolute right-5 top-4 bg-white rounded-full px-4 py-1.5 text-[12px] font-bold text-[#567a96] shadow">
                   {points}
                 </div>
                 <div className="flex items-center justify-between mb-4">
-                  <button
-                    className="w-7 h-7 rounded-full bg-[#e9f2f8] text-[#5b86a4] text-lg font-bold"
-                    onClick={handlePrevFood}
-                  >
-                    {'<'}
-                  </button>
+                  <FontAwesomeIcon color='#5b86a4' onClick={handlePrevFood} icon={faChevronLeft} />
+
                   <div className="relative w-[210px] h-[90px] overflow-hidden">
                     {foodItems.map((item, index) => {
                       const offset = (index - selectedFoodIndex) * 80
@@ -467,12 +469,7 @@ const Homepage = () => {
                       )
                     })}
                   </div>
-                  <button
-                    className="w-7 h-7 rounded-full bg-[#e9f2f8] text-[#5b86a4] text-lg font-bold"
-                    onClick={handleNextFood}
-                  >
-                    {'>'}
-                  </button>
+                  <FontAwesomeIcon color='#5b86a4' onClick={handleNextFood} icon={faChevronRight} />
                 </div>
                 <button
                   className="w-full rounded-full bg-[#3c8fbe] text-white font-bold py-3 shadow-md active:scale-95 transition-transform"
