@@ -1,8 +1,16 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { ImagePlus, Send, Loader2, X, ArrowLeft } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import oceanBg from "../../assets/background.png";
 import messageTitle from "../../assets/Message_Title.png";
+import {
+  createAnalysisSession,
+  deriveAnalysisTitle,
+  getSessionById,
+  loadAnalysisSessions,
+  saveAnalysisSessions,
+  setActiveAnalysisSessionId,
+} from './analysisChatStorage';
 
 const AI_FALLBACK_TEXT = 'Please try again in a bit. PipiChan could not analyze this right now.';
 const AI_SYSTEM_PROMPT = `You are PipiChan, an anti-phishing AI assistant.
@@ -171,6 +179,7 @@ function buildConversationHistory(chats, latestUserText) {
 }
 
 function PipiChanPage() {
+  const location = useLocation();
   const navigate = useNavigate();
   const [message, setMessage] = useState('');
   const [image, setImage] = useState(null);
@@ -178,19 +187,76 @@ function PipiChanPage() {
   const [loading, setLoading] = useState(false);
   const [longWait, setLongWait] = useState(false);
   const [chats, setChats] = useState([]);
+  const [activeSessionId, setActiveSessionIdState] = useState(null);
+  const [historyReady, setHistoryReady] = useState(false);
   const bottomRef = useRef(null);
   const waitTimerRef = useRef(null);
   const [titleShow, setTitleShow] = useState("block");
+
+  const requestedSessionId = new URLSearchParams(location.search).get('sessionId');
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [chats, loading]);
 
+  useEffect(() => {
+    const sessions = loadAnalysisSessions();
+    const requestedSession = requestedSessionId ? getSessionById(sessions, requestedSessionId) : null;
+    const nextSession = requestedSession;
+
+    if (nextSession) {
+      setActiveSessionIdState(nextSession.id);
+      setChats(nextSession.messages || []);
+      setTitleShow((nextSession.messages || []).length > 0 ? 'hidden' : 'block');
+      setActiveAnalysisSessionId(nextSession.id);
+    } else {
+      const newSession = createAnalysisSession();
+      setActiveSessionIdState(newSession.id);
+      setChats([]);
+      setTitleShow('block');
+      setActiveAnalysisSessionId(newSession.id);
+    }
+
+    setHistoryReady(true);
+  }, [requestedSessionId]);
+
+  useEffect(() => {
+    if (!historyReady || !activeSessionId) {
+      return;
+    }
+
+    if (chats.length === 0) {
+      saveAnalysisSessions(
+        loadAnalysisSessions().filter((session) => session.id !== activeSessionId)
+      );
+      setActiveAnalysisSessionId(activeSessionId);
+      return;
+    }
+
+    const sessions = loadAnalysisSessions();
+    const updatedSession = {
+      id: activeSessionId,
+      title: deriveAnalysisTitle(chats),
+      updatedAt: new Date().toISOString(),
+      messages: chats
+    };
+
+    const nextSessions = sessions.filter((session) => session.id !== activeSessionId);
+    nextSessions.unshift(updatedSession);
+    saveAnalysisSessions(nextSessions);
+    setActiveAnalysisSessionId(activeSessionId);
+  }, [chats, activeSessionId, historyReady]);
+
   const handleImage = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setImage(file);
-    setPreview(URL.createObjectURL(file));
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || '');
+      setImage(file);
+      setPreview(dataUrl);
+    };
+    reader.readAsDataURL(file);
   };
 
   const clearImage = () => {
@@ -230,12 +296,11 @@ function PipiChanPage() {
 
       const parts = [];
 
-      if (userImageFile) {
-        const base64 = await toBase64(userImageFile);
+      if (userPreview) {
         parts.push({
           inline_data: {
-            mime_type: userImageFile.type,
-            data: base64.split(',')[1]
+            mime_type: userImageFile?.type || 'image/png',
+            data: userPreview.split(',')[1]
           }
         });
       }
@@ -332,14 +397,6 @@ function PipiChanPage() {
     }
   };
 
-  const toBase64 = (file) =>
-    new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = reject;
-    });
-
   return (
     <div
       className="fixed inset-0 bg-cover bg-center bg-no-repeat flex flex-col"
@@ -347,10 +404,17 @@ function PipiChanPage() {
     >
       {/* Back button */}
       <button
-        onClick={() => navigate(-1)}
+        onClick={() => navigate('/homepage')}
         className="absolute top-4 left-4 z-10 bg-white/80 backdrop-blur-sm text-sky-500 rounded-full p-2 shadow-md active:scale-95 transition"
       >
         <ArrowLeft size={20} />
+      </button>
+
+      <button
+        onClick={() => navigate('/analysis-history')}
+        className="absolute top-4 right-4 z-10 bg-white/80 backdrop-blur-sm text-sky-500 rounded-full px-4 py-2 text-sm font-semibold shadow-md active:scale-95 transition"
+      >
+        History
       </button>
 
       {/* Top centered title image */}
