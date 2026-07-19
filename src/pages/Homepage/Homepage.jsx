@@ -407,7 +407,15 @@ const Homepage = () => {
               <div className="w-[62px] h-[62px] rounded-[20px] bg-white flex items-center justify-center shadow-md transition-transform duration-150 group-hover:-translate-y-1 group-active:scale-90">
                 <img src={gamesIcon} className="w-8 h-8 object-contain" />
               </div>
-              <span className="text-[1px] font-bold text-[#5a8aaa]">Games</span>
+              <span className="text-[11px] font-bold text-[#5a8aaa] text-center">Games</span>
+            </div>
+
+            {/* Scam Detection */}
+            <div className="flex flex-col items-center gap-1.5 cursor-pointer group" onClick={() => navigate('/analysis')}>
+              <div className="w-[62px] h-[62px] rounded-[20px] bg-white flex items-center justify-center shadow-md transition-transform duration-150 group-hover:-translate-y-1 group-active:scale-90">
+                <img src={scamIcon} className="w-8 h-8 object-contain" />
+              </div>
+              <span className="text-[11px] font-bold text-[#5a8aaa] text-center">Scam Detection</span>
             </div>
 
             {/* Feed */}
@@ -419,14 +427,6 @@ const Homepage = () => {
                 <img src={feedIcon} className="w-8 h-8 object-contain" />
               </div>
               <span className="text-[11px] font-bold text-[#5a8aaa]">Feed</span>
-            </div>
-
-            {/* Scam Detection */}
-            <div className="flex flex-col items-center gap-1.5 cursor-pointer group" onClick={() => navigate('/analysis')}>
-              <div className="w-[62px] h-[62px] rounded-[20px] bg-white flex items-center justify-center shadow-md transition-transform duration-150 group-hover:-translate-y-1 group-active:scale-90">
-                <img src={scamIcon} className="w-8 h-8 object-contain" />
-              </div>
-              <span className="text-[11px] font-bold text-[#5a8aaa] text-center">Scam Detection</span>
             </div>
           </div>
 
