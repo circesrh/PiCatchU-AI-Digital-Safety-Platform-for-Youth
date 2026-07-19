@@ -4,6 +4,25 @@ import { useNavigate } from 'react-router-dom';
 import oceanBg from "../../assets/background.png";
 import messageTitle from "../../assets/Message_Title.png";
 
+const AI_FALLBACK_TEXT = 'Please try again in a bit. PipiChan could not analyze this right now.';
+const AI_SYSTEM_PROMPT = `You are PipiChan, an anti-phishing AI assistant.
+
+Keep responses concise, friendly, and easy to read.
+If the user asks for clarification or a follow-up, answer using the prior chat context.
+
+Use this exact structure for phishing-related content:
+Suspicion Score: X/100
+
+Why it looks suspicious:
+- short reason 1
+- short reason 2
+
+Safe advice:
+- short advice 1
+- short advice 2
+
+Write only plain text. Keep the reasons and advice short and simple.`;
+
 // Animated circular score ring
 function ScoreRing({ score }) {
   const radius = 40;
@@ -99,8 +118,14 @@ function parseMarkdown(text) {
   }).join('\n');
 }
 
+function normalizeAssistantText(text) {
+  return text
+    .replace(/^\s*Why it looks suspicious:\s*$/im, '<strong>Why it looks suspicious:</strong>')
+    .replace(/^\s*Safe advice:\s*$/im, '<strong>Safe advice:</strong>');
+}
+
 function MarkdownText({ text }) {
-  const parsed = parseMarkdown(text);
+  const parsed = normalizeAssistantText(parseMarkdown(text));
   return (
     <span
       className="whitespace-pre-wrap leading-relaxed"
@@ -124,6 +149,25 @@ function AIBubble({ text }) {
       ) : null}
     </div>
   );
+}
+
+function buildConversationHistory(chats, latestUserText) {
+  const recentTurns = chats
+    .filter((chat) => chat.role === 'user' || chat.role === 'ai')
+    .slice(-8)
+    .map((chat) => ({
+      role: chat.role === 'ai' ? 'model' : 'user',
+      parts: [{ text: chat.text || '' }]
+    }));
+
+  if (latestUserText) {
+    recentTurns.push({
+      role: 'user',
+      parts: [{ text: latestUserText }]
+    });
+  }
+
+  return recentTurns;
 }
 
 function PipiChanPage() {
@@ -184,26 +228,6 @@ function PipiChanPage() {
         'gemini-2.5-flash'
       ];
 
-      const prompt = `You are PipiChan, an anti-phishing AI assistant. Analyze the following input carefully.
-
-If the content is NOT related to phishing, scams, suspicious links, or cybersecurity threats (e.g. it's a food photo, a random meme, unrelated text), respond with a short friendly message like:
-"⚠️ This doesn't look like phishing-related content. I only analyze suspicious links, messages, or scam screenshots. (Looks like [describe what you see]!)"
-
-If it IS potentially phishing-related, analyze and respond in PLAIN TEXT only. Do NOT use any markdown, asterisks, or bold markers at all.
-
-Format your response EXACTLY like this (keep the Suspicion Score line first):
-Suspicion Score: X/100
-
-Why it looks suspicious:
-- reason 1
-- reason 2
-
-Safe advice:
-- advice 1
-- advice 2
-
-User text input: ${userText || "No text provided"}`;
-
       const parts = [];
 
       if (userImageFile) {
@@ -216,10 +240,15 @@ User text input: ${userText || "No text provided"}`;
         });
       }
 
-      parts.push({ text: prompt });
+      parts.push({
+        text: `${AI_SYSTEM_PROMPT}\n\nCurrent user input: ${userText || 'No text provided'}`
+      });
 
       const requestBody = {
-        contents: [{ role: "user", parts }],
+        contents: [
+          ...buildConversationHistory(chats, null),
+          { role: 'user', parts }
+        ],
         generationConfig: {
           temperature: 0.4,
           maxOutputTokens: 1024,
@@ -268,14 +297,14 @@ User text input: ${userText || "No text provided"}`;
         console.error('Gemini fallback failed:', lastError);
         setChats(prev => [...prev, {
           role: 'ai',
-          text: 'Please try again in a bit. PipiChan could not analyze this right now.'
+          text: AI_FALLBACK_TEXT
         }]);
         return;
       }
 
       const candidates = data?.candidates;
       if (!candidates || candidates.length === 0) {
-        setChats(prev => [...prev, { role: 'ai', text: 'Please try again in a bit. PipiChan could not analyze this right now.' }]);
+        setChats(prev => [...prev, { role: 'ai', text: AI_FALLBACK_TEXT }]);
         return;
       }
 
@@ -283,17 +312,17 @@ User text input: ${userText || "No text provided"}`;
       if (!contentParts || contentParts.length === 0) {
         setChats(prev => [...prev, {
           role: 'ai',
-          text: 'Please try again in a bit. PipiChan could not analyze this right now.'
+          text: AI_FALLBACK_TEXT
         }]);
         return;
       }
 
       const text = contentParts.filter(p => p.text).map(p => p.text).join('');
-      setChats(prev => [...prev, { role: 'ai', text: text || 'Please try again in a bit. PipiChan could not analyze this right now.' }]);
+      setChats(prev => [...prev, { role: 'ai', text: text || AI_FALLBACK_TEXT }]);
 
     } catch (err) {
       console.error('Fetch error:', err);
-      setChats(prev => [...prev, { role: 'ai', text: 'Please try again in a bit. PipiChan could not analyze this right now.' }]);
+      setChats(prev => [...prev, { role: 'ai', text: AI_FALLBACK_TEXT }]);
     } finally {
       setLoading(false);
       if (waitTimerRef.current) {
