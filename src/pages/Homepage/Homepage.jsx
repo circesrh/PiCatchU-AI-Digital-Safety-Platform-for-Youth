@@ -396,37 +396,52 @@ const Homepage = () => {
 
 
           {/* Bottom navbar */}
-          <div
-            className="absolute bottom-0 left-0 right-0 flex items-end justify-around pb-10 z-10"
-            style={{
-              height: 170,
-            }}
-          >
-            {/* Games */}
-            <div className="flex flex-col items-center gap-1.5 cursor-pointer group" onClick={() => navigate('/simulation-list')}>
-              <div className="w-[62px] h-[62px] rounded-[20px] bg-white flex items-center justify-center shadow-md transition-transform duration-150 group-hover:-translate-y-1 group-active:scale-90">
-                <img src={gamesIcon} className="w-8 h-8 object-contain" />
-              </div>
-              <span className="text-[11px] font-bold text-[#5a8aaa] text-center">Games</span>
-            </div>
-
-            {/* Scam Detection */}
-            <div className="flex flex-col items-center gap-1.5 cursor-pointer group" onClick={() => navigate('/analysis')}>
-              <div className="w-[62px] h-[62px] rounded-[20px] bg-white flex items-center justify-center shadow-md transition-transform duration-150 group-hover:-translate-y-1 group-active:scale-90">
-                <img src={scamIcon} className="w-8 h-8 object-contain" />
-              </div>
-              <span className="text-[11px] font-bold text-[#5a8aaa] text-center">Scam Detection</span>
-            </div>
-
-            {/* Feed */}
+          <div className="absolute inset-x-0 bottom-5 z-10 flex justify-center px-7">
             <div
-              className="flex flex-col items-center gap-1.5 cursor-pointer group"
-              onClick={() => setShowFeedMenu(true)}
+              className="relative w-full max-w-[430px] h-[100px] rounded-[34px] border border-white/35 bg-white/18 shadow-[0_14px_38px_rgba(9,42,66,0.28)]"
+              style={{
+                backdropFilter: 'blur(14px) saturate(135%)',
+                WebkitBackdropFilter: 'blur(14px) saturate(135%)',
+              }}
             >
-              <div className="w-[62px] h-[62px] rounded-[20px] bg-white flex items-center justify-center shadow-md transition-transform duration-150 group-hover:-translate-y-1 group-active:scale-90">
-                <img src={feedIcon} className="w-8 h-8 object-contain" />
-              </div>
-              <span className="text-[11px] font-bold text-[#5a8aaa]">Feed</span>
+              <div className="absolute inset-x-0 top-0 h-[1px] rounded-full bg-white/45" />
+
+              <button
+                className="absolute left-6 top-1/2 -translate-y-1/2 flex flex-col items-center gap-1.5 text-[#3f6f8f] active:scale-95 transition-transform"
+                onClick={() => navigate('/simulation-list')}
+              >
+                <div className="w-[52px] h-[52px] rounded-full border border-white/50 bg-white/60 flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_8px_16px_rgba(14,52,81,0.22)]">
+                  <img src={gamesIcon} alt="Games" className="w-7 h-7 object-contain" />
+                </div>
+                <span className="text-[10px] font-extrabold tracking-[0.02em]">Games</span>
+              </button>
+
+              <button
+                className="absolute right-6 top-1/2 -translate-y-1/2 flex flex-col items-center gap-1.5 text-[#3f6f8f] active:scale-95 transition-transform"
+                onClick={() => setShowFeedMenu(true)}
+              >
+                <div className="w-[52px] h-[52px] rounded-full border border-white/50 bg-white/60 flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_8px_16px_rgba(14,52,81,0.22)]">
+                  <img src={feedIcon} alt="Feed" className="w-7 h-7 object-contain" />
+                </div>
+                <span className="text-[10px] font-extrabold tracking-[0.02em]">Feed</span>
+              </button>
+
+              <button
+                className="absolute left-1/2 -translate-x-1/2 -top-8 flex flex-col items-center gap-1.5 group"
+                onClick={() => navigate('/analysis')}
+              >
+                <div
+                  className="w-[90px] h-[90px] rounded-full border border-white/65 bg-white/60 flex items-center justify-center shadow-[0_16px_34px_rgba(9,46,73,0.07),inset_0_1px_0_rgba(255,255,255,0.82)] transition-transform duration-150 group-hover:-translate-y-1 group-active:scale-95"
+                  style={{
+                    backdropFilter: 'blur(16px) saturate(140%)',
+                    WebkitBackdropFilter: 'blur(16px) saturate(140%)',
+                  }}
+                >
+                  <div className="absolute inset-[8px] rounded-full border border-white/75" />
+                  <img src={scamIcon} alt="Scam Detection" className="relative z-[1] w-11 h-11 object-contain" />
+                </div>
+                <span className="text-[11px] font-extrabold text-[#3f6f8f] tracking-[0.03em] drop-shadow-[0_2px_7px_rgba(12,50,76,0.55)]">Scam Detection</span>
+              </button>
             </div>
           </div>
 

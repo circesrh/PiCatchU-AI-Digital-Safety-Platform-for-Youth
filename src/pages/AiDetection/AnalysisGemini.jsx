@@ -18,6 +18,9 @@ const AI_SYSTEM_PROMPT = `You are PipiChan, an anti-phishing AI assistant.
 Keep responses concise, friendly, and easy to read.
 If the user asks for clarification or a follow-up, answer using the prior chat context.
 
+Write only plain text.`;
+
+const AI_INITIAL_RESPONSE_PROMPT = `For the first phishing analysis response in this chat, use this exact structure:
 Use this exact structure for phishing-related content:
 Suspicion Score: X/100
 
@@ -27,9 +30,10 @@ Why it looks suspicious:
 
 Safe advice:
 - short advice 1
-- short advice 2
+- short advice 2`;
 
-Write only plain text. Keep the reasons and advice short and simple.`;
+const AI_FOLLOW_UP_PROMPT = `For follow-up replies in this chat, answer the user's latest question directly.
+Do not include a suspicion score unless the user explicitly asks for it.`;
 
 // Animated circular score ring
 function ScoreRing({ score }) {
@@ -143,8 +147,8 @@ function MarkdownText({ text }) {
 }
 
 // AI bubble: shows ring if score found, else plain text
-function AIBubble({ text }) {
-  const score = extractScore(text);
+function AIBubble({ text, showScore }) {
+  const score = showScore ? extractScore(text) : null;
   const bodyText = score !== null ? removeScoreLine(text) : text;
 
   return (
@@ -271,6 +275,7 @@ function PipiChanPage() {
     const userText = message;
     const userPreview = preview;
     const userImageFile = image;
+    const hasPriorAiResponse = chats.some((chat) => chat.role === 'ai');
 
     setChats(prev => [...prev, { role: 'user', text: userText, image: userPreview }]);
     setMessage('');
@@ -306,7 +311,7 @@ function PipiChanPage() {
       }
 
       parts.push({
-        text: `${AI_SYSTEM_PROMPT}\n\nCurrent user input: ${userText || 'No text provided'}`
+        text: `${AI_SYSTEM_PROMPT}\n\n${hasPriorAiResponse ? AI_FOLLOW_UP_PROMPT : AI_INITIAL_RESPONSE_PROMPT}\n\nCurrent user input: ${userText || 'No text provided'}`
       });
 
       const requestBody = {
@@ -449,7 +454,10 @@ function PipiChanPage() {
                 ) : null}
               </div>
             ) : (
-              <AIBubble text={chat.text} />
+              <AIBubble
+                text={chat.text}
+                showScore={chats.slice(0, idx + 1).filter((entry) => entry.role === 'ai').length === 1}
+              />
             )}
           </div>
         ))}
