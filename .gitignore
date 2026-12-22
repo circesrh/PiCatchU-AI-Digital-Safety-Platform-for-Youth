@@ -25,3 +25,6 @@ android
 *.sw?
 
 .env
+
+# Cloudflare local secrets
+.dev.vars

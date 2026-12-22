@@ -291,14 +291,6 @@ function PipiChanPage() {
     }, 5000);
 
     try {
-      const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
-      const models = [
-        'gemini-3.1-flash-lite-preview',
-        'gemini-3-flash-preview',
-        'gemini-2.5-flash-lite',
-        'gemini-2.5-flash'
-      ];
-
       const parts = [];
 
       if (userPreview) {
@@ -327,40 +319,23 @@ function PipiChanPage() {
       let data = null;
       let lastError = null;
 
-      for (const model of models) {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(requestBody)
-          }
-        );
+      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL || ''}/api/analyze`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(requestBody)
+      });
 
-        if (res.ok) {
-          data = await res.json();
-          console.log('Gemini response:', JSON.stringify(data, null, 2));
-          break;
-        }
-
+      if (res.ok) {
+        data = await res.json();
+      } else {
         let errData = null;
         try {
           errData = await res.json();
         } catch (parseError) {
           errData = null;
         }
-
-        const errMessage = errData?.error?.message || '';
-        const overloaded = res.status === 503 && /overloaded/i.test(errMessage);
-
-        console.error('Gemini API error:', { model, status: res.status, message: errMessage || 'Unknown error' });
-
-        if (!overloaded) {
-          lastError = { status: res.status, message: errMessage || 'Unknown error' };
-          break;
-        }
-
-        lastError = { status: res.status, message: errMessage || 'Model overloaded' };
+        lastError = { status: res.status, message: errData?.error?.message || 'Unknown error' };
+        console.error('Analysis API error:', lastError);
       }
 
       if (!data) {
