@@ -3,6 +3,7 @@
   "name": "picatchu-ai-digital-safety-platform-for-youth",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
+  "routes": [{ "pattern": "picatchu.nursarah.dev", "custom_domain": true }],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
